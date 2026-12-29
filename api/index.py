@@ -11,6 +11,19 @@ def analyze(code):
     for node in ast.walk(tree):
         def add(rule,message):
             findings.append(dict(line=node.lineno,rule=rule,message=message))
+        if isinstance(node, ast.Dict):
+            keys = {}
+            for key in node.keys:
+                # Dynamic expressions and **mapping entries cannot be compared statically.
+                if not isinstance(key, ast.Constant):
+                    continue
+                if key.value in keys:
+                    findings.append({
+                        'line': key.lineno,
+                        'rule': 'Duplicate dictionary key',
+                        'message': f'This key replaces the entry on line {keys[key.value]}.',
+                    })
+                keys[key.value] = key.lineno
         if isinstance(node,ast.ExceptHandler) and node.type is None:
             add('Bare except','Catch specific exceptions instead.')
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):

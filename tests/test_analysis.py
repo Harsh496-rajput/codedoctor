@@ -17,3 +17,12 @@ class Tests(unittest.TestCase):
     def test_lambda_defaults(self):
         self.assertEqual(analyze('f = lambda items=[]: items')[0]['rule'], 'Mutable default')
         self.assertEqual(analyze('f = lambda x=None: []'), [])
+
+    def test_repeated_dictionary_key(self):
+        findings = analyze("data = {\n 'mode': 'a',\n 'mode': 'b'\n}")
+        self.assertEqual([(f['line'], f['rule']) for f in findings], [(3, 'Duplicate dictionary key')])
+        self.assertIn('line 2', findings[0]['message'])
+
+    def test_dictionary_equality_and_scope(self):
+        self.assertEqual(analyze("{1: 'one', True: 'two'}")[0]['rule'], 'Duplicate dictionary key')
+        self.assertEqual(analyze("{'a': {'a': 1}, x: 2, **other}"), [])
