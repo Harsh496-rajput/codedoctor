@@ -13,9 +13,12 @@ def analyze(code):
             findings.append(dict(line=node.lineno,rule=rule,message=message))
         if isinstance(node,ast.ExceptHandler) and node.type is None:
             add('Bare except','Catch specific exceptions instead.')
-        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
-            if any(isinstance(d,(ast.List,ast.Dict,ast.Set)) for d in node.args.defaults+node.args.kw_defaults):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            defaults = node.args.defaults + node.args.kw_defaults
+            mutable = (ast.List, ast.Dict, ast.Set, ast.ListComp, ast.DictComp, ast.SetComp)
+            if any(isinstance(d, mutable) for d in defaults):
                 add('Mutable default','Use None and initialize inside the function.')
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if node.end_lineno-node.lineno>50:
                 add('Long function','Consider splitting this function.')
         if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('eval','exec'):
