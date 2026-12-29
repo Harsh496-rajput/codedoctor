@@ -26,3 +26,13 @@ class Tests(unittest.TestCase):
     def test_dictionary_equality_and_scope(self):
         self.assertEqual(analyze("{1: 'one', True: 'two'}")[0]['rule'], 'Duplicate dictionary key')
         self.assertEqual(analyze("{'a': {'a': 1}, x: 2, **other}"), [])
+
+    def test_tuple_assertion_points_to_the_assert_line(self):
+        findings = analyze('value = 0\nassert (value > 0, "must be positive")')
+        self.assertEqual([(f['line'], f['rule']) for f in findings], [(2, 'Always true assertion')])
+
+    def test_valid_assertions_and_variable_length_unpacking(self):
+        for statement in ('assert value > 0, "message"', 'assert (ok)', 'assert ()',
+                          'assert (*values,)', 'assert (x, y) == expected'):
+            with self.subTest(statement=statement):
+                self.assertEqual(analyze(statement), [])

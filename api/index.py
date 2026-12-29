@@ -11,6 +11,11 @@ def analyze(code):
     for node in ast.walk(tree):
         def add(rule,message):
             findings.append(dict(line=node.lineno,rule=rule,message=message))
+        if isinstance(node, ast.Assert) and isinstance(node.test, ast.Tuple):
+            # A starred expansion alone can be empty at runtime.
+            if any(not isinstance(item, ast.Starred) for item in node.test.elts):
+                add('Always true assertion',
+                    'A nonempty tuple is truthy. Use assert condition, message to check a condition.')
         if isinstance(node, ast.Dict):
             keys = {}
             for key in node.keys:
